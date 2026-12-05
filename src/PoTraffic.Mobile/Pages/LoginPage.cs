@@ -21,14 +21,14 @@ public sealed class LoginPage : ContentPage
         _cookies = cookies;
         Title = "Sign in";
         Shell.SetTabBarIsVisible(this, false);
+        Shell.SetNavBarIsVisible(this, false);
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
         VerticalStackLayout body = Ui.Stack(14,
-            Ui.H1("PoTraffic"),
-            Ui.Text("Know when to leave. PoTraffic times your commutes on a schedule and learns how long they really take."),
+            Ui.Hero("PoTraffic", "Know when to leave. PoTraffic times your commutes on a schedule and learns how long they really take."),
             Ui.Primary("Continue with Microsoft", MicrosoftAsync));
 
         try
@@ -44,7 +44,7 @@ public sealed class LoginPage : ContentPage
         }
 
         body.Add(_status);
-        Content = new ScrollView { Content = body, Padding = 20 };
+        Content = new ScrollView { Content = body, Padding = new Thickness(24, 120, 24, 24) };
     }
 
     private async Task MicrosoftAsync()

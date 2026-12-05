@@ -64,7 +64,9 @@ public static class MauiProgram
         MauiApp app = builder.Build();
 
         // A Debug guest session survives restarts and background wake-ups.
-        app.Services.GetRequiredService<CookieJar>().RestoreAsync().GetAwaiter().GetResult();
+        // Off the UI thread: SecureStorage's continuation would otherwise wait for the blocked main thread (startup ANR).
+        CookieJar jar = app.Services.GetRequiredService<CookieJar>();
+        Task.Run(jar.RestoreAsync).GetAwaiter().GetResult();
         return app;
     }
 

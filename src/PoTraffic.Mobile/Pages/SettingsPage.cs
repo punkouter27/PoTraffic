@@ -40,7 +40,6 @@ public sealed class SettingsPage : ContentPage
     private async Task RenderAsync()
     {
         _body.Clear();
-        _body.Add(Ui.H1("Settings"));
         bool signedIn = await _session.RefreshAsync();
 
         ProfileDto? profile = null;
