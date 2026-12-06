@@ -6,7 +6,7 @@ namespace PoTraffic.Integration.Features.Config;
 
 public sealed class ConfigEndpointsIntegrationTests : BaseIntegrationTest
 {
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task GetFeatureFlags_InTesting_ReturnsMockProvidersEnabled()
     {
         HttpClient client = CreateClient();

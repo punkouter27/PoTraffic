@@ -18,7 +18,7 @@ public sealed record TableOp(
 /// a correctly-guarded conditional write next time.</summary>
 public sealed record TableWriteResult(string Table, string PartitionKey, string RowKey, string ETag);
 
-/// <summary>Durable row store behind <see cref="TableStorageContext"/> (Azurite locally, Azure Table Storage in the cloud).</summary>
+/// <summary>Durable row store behind <see cref="TableStorageContext"/> (Azure Table Storage in Development/Production; in-memory store in Test).</summary>
 public interface ITableStore
 {
     Task EnsureTablesAsync(IEnumerable<string> tables, CancellationToken ct = default);
@@ -227,4 +227,75 @@ public sealed class AzureTableStore(TableServiceClient tableService) : ITableSto
 
     private static string ETagOf(Response response, string? fallback)
         => response.Headers.ETag?.ToString() ?? fallback ?? ETag.All.ToString();
+}
+
+/// <summary>
+/// Thread-safe in-memory <see cref="ITableStore"/> used exclusively in the <c>Test</c> environment
+/// (integration and local E2E runs) so automated tests exercise full serialization, hydration,
+/// and ETag tracking without requiring any storage emulator.
+/// </summary>
+public sealed class InMemoryTableStore : ITableStore
+{
+    private readonly Dictionary<string, Dictionary<(string Pk, string Rk), (string Json, string ETag)>> _tables =
+        new(StringComparer.Ordinal);
+    private readonly Lock _gate = new();
+    private long _version;
+
+    public Task EnsureTablesAsync(IEnumerable<string> tables, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            foreach (string table in tables)
+            {
+                if (!_tables.ContainsKey(table))
+                    _tables[table] = [];
+            }
+        }
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<(string PartitionKey, string RowKey, string Json, string ETag)>> ReadAllAsync(
+        string table, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            if (!_tables.TryGetValue(table, out var rows))
+                return Task.FromResult<IReadOnlyList<(string, string, string, string)>>([]);
+
+            IReadOnlyList<(string, string, string, string)> snapshot =
+                [.. rows.Select(kv => (kv.Key.Pk, kv.Key.Rk, kv.Value.Json, kv.Value.ETag))];
+            return Task.FromResult(snapshot);
+        }
+    }
+
+    public Task<IReadOnlyList<TableWriteResult>> ApplyAsync(
+        IReadOnlyList<TableOp> ops, CancellationToken ct = default)
+    {
+        List<TableWriteResult> results = [];
+        lock (_gate)
+        {
+            foreach (TableOp op in ops)
+            {
+                if (!_tables.TryGetValue(op.Table, out var rows))
+                {
+                    rows = [];
+                    _tables[op.Table] = rows;
+                }
+
+                if (op.Kind == TableOpKind.Upsert)
+                {
+                    string etag = $"W/\"{Interlocked.Increment(ref _version)}\"";
+                    rows[(op.PartitionKey, op.RowKey)] = (op.Json ?? string.Empty, etag);
+                    results.Add(new TableWriteResult(op.Table, op.PartitionKey, op.RowKey, etag));
+                }
+                else
+                {
+                    rows.Remove((op.PartitionKey, op.RowKey));
+                }
+            }
+        }
+        return Task.FromResult<IReadOnlyList<TableWriteResult>>(results);
+    }
+
+    public Task PingAsync(CancellationToken ct = default) => Task.CompletedTask;
 }

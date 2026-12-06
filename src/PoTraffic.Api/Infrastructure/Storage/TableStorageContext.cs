@@ -22,7 +22,7 @@ namespace PoTraffic.Api.Infrastructure.Storage;
 /// <c>DbSet&lt;T&gt;</c>, so LINQ queries run unchanged against the in-memory
 /// working set — while every <see cref="SaveChangesAsync"/> durably writes the
 /// delta (JSON snapshot diff + queued deletes) to Azure Table Storage
-/// (Azurite locally, managed identity in the cloud). The working set is
+/// (DefaultAzureCredential locally, managed identity in Azure). The working set is
 /// hydrated from the tables once at startup via <see cref="HydrateAsync"/>.
 ///
 /// The parameterless constructor creates a volatile (memory-only) context for
@@ -104,7 +104,7 @@ public sealed class TableStorageContext
     public bool IsHydrated => _hydrated;
 
     /// <summary>
-    /// Degrades to memory-only mode (Dev fallback when Azurite is not running).
+    /// Degrades to memory-only mode (Dev fallback when Azure Table Storage is unreachable).
     /// Production startup treats hydration failure as fatal instead.
     /// </summary>
     public void MarkVolatile() => _durable = false;

@@ -5,7 +5,7 @@ namespace PoTraffic.Api.Infrastructure.Scheduling;
 
 /// <summary>
 /// Azure Table Storage entity representing a scheduled background job.
-/// Stores durable job state in Azurite locally and Azure Table Storage in production.
+/// Stores durable job state in Azure Table Storage.
 /// </summary>
 public sealed class ScheduledJobEntity : ITableEntity
 {

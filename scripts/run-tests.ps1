@@ -1,4 +1,4 @@
-# filepath: scripts/run-tests.ps1
+﻿# filepath: scripts/run-tests.ps1
 <#
 .SYNOPSIS
     Run all four test tiers (Unit, Integration, E2E API, E2E UI)
@@ -7,12 +7,11 @@
 .DESCRIPTION
     Tiers:
       • PoTraffic.Unit          (no I/O)
-      • PoTraffic.Integration   (WAF + Azurite via Testcontainers)
-      • PoTraffic.E2EUI/Api       (live HTTP against a Testing host)
-      • PoTraffic.E2EUI/Ui        (Playwright mobile + desktop landscape)
+      • PoTraffic.Integration   (WAF + InMemoryTableStore)
+      • PoTraffic.E2EAPI        (live HTTP against a Test host)
+      • PoTraffic.E2EUI         (Playwright mobile + desktop landscape)
 
-    Azurite is owned by Testcontainers inside PoTraffic.Integration — explicitly torn
-    down at the end of the run. E2E UI launches Chrome in headed mode by default
+    E2E UI launches Chrome in headed mode by default
     (E2E_HEADED=0 to force headless on CI).
 
 .PARAMETER Tier
@@ -129,15 +128,6 @@ function Start-TestingHost {
         -RedirectStandardError $stderr `
         -WindowStyle Hidden `
         -PassThru
-}
-
-function Test-DockerHealth {
-    try {
-        docker info *>$null
-        return $LASTEXITCODE -eq 0
-    } catch {
-        return $false
-    }
 }
 
 function Invoke-Tier {
@@ -263,14 +253,6 @@ function Render-HtmlReport {
 
 # ── Pre-flight ──────────────────────────────────────────────────────────────
 
-$dockerOk = Test-DockerHealth
-if (-not $dockerOk -and ($runIntegration -or $runE2eApi -or $runE2eUi)) {
-    Write-Warning 'Docker daemon not reachable - Integration + E2E tiers will be SKIPPED.'
-    $runIntegration = $false
-    $runE2eApi = $false
-    $runE2eUi = $false
-}
-
 if (-not $SkipBuild) {
     Write-Host "`n=== Build solution ===" -ForegroundColor Cyan
     dotnet build (Join-Path $root 'PoTraffic.slnx') --configuration Debug -nologo
@@ -317,16 +299,10 @@ if ($runUnit) {
         -Project 'tests/PoTraffic.Unit'
 }
 
-# ── Tier 2: Integration (WAF + Azurite via Testcontainers) ──────────────────
+# ── Tier 2: Integration (WAF + InMemoryTableStore) ──────────────────────────
 if ($runIntegration) {
-    Invoke-Tier -TierName 'IntegrationTests' -DisplayName 'Integration (WAF + Azurite)' `
+    Invoke-Tier -TierName 'IntegrationTests' -DisplayName 'Integration (WAF + InMemoryTableStore)' `
         -Project 'tests/PoTraffic.Integration'
-    # Explicit teardown — even though Testcontainers' resource reaper handles leftovers,
-    # proactively kill the container so nothing lingers on the host.
-    try {
-        $ids = docker ps -aq --filter 'name=potraffic-azurite-test-' 2>$null
-        if ($ids) { docker rm -f $ids *>$null }
-    } catch { }
 }
 
 # ── Tier 3 + 4: E2E (live API + Playwright) ──────────────────────────────────

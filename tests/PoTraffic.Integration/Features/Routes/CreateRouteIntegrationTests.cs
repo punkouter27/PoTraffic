@@ -26,7 +26,7 @@ public sealed class CreateRouteIntegrationTests : BaseIntegrationTest
         return (await resp.Content.ReadFromJsonAsync<AuthMeResponse>())!;
     }
 
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task PostRoutes_CreatesRouteRow()
     {
         HttpClient client = CreateClient();
@@ -64,7 +64,7 @@ public sealed class CreateRouteIntegrationTests : BaseIntegrationTest
         windowExists.Should().BeTrue("monitoring window must be persisted to database");
     }
 
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task PostRoutesWindows_CreatesMonitoringWindowRow()
     {
         HttpClient client = CreateClient();

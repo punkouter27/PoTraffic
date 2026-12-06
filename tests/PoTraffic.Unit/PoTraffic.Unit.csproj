@@ -5,7 +5,7 @@
 
     Rules:
       • No I/O of any kind (no HTTP, no disk, no real clock, no network).
-      • No Azurite. No Testcontainers. No WebApplicationFactory.
+      • No storage emulator. No Testcontainers. No WebApplicationFactory.
       • Only NSubstitute mocks, FluentAssertions, FluentValidation,
         FluentValidation.TestHelper, xUnit.
       • FluentValidation tests live here.

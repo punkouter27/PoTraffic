@@ -3,7 +3,7 @@ using System.Linq.Expressions;
 namespace PoTraffic.Api.Infrastructure.Scheduling;
 
 /// <summary>
-/// Fallback no-op scheduler used when Azurite is unavailable.
+/// Fallback no-op scheduler used in Test or when Azure Table Storage is unavailable.
 /// All scheduling calls are silently ignored.
 /// </summary>
 internal sealed class NoOpJobScheduler : IJobScheduler

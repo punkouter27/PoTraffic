@@ -10,7 +10,7 @@ using Azure.Data.Tables;
 namespace PoTraffic.Api.Infrastructure.Scheduling;
 
 /// <summary>
-/// IJobScheduler implementation backed by Azure Table Storage (Azurite locally).
+/// IJobScheduler implementation backed by Azure Table Storage.
 /// Persists job state to durable tables so scheduled jobs survive process restarts.
 /// </summary>
 public sealed class TableStorageJobScheduler : IJobScheduler, IDisposable

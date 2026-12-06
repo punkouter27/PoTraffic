@@ -5,23 +5,16 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PoTraffic.Api.Features.Auth;
 using PoTraffic.Api.Infrastructure.Providers;
-using PoTraffic.Integration.Helpers;
-using PoTraffic.Integration.Infrastructure;
+using PoTraffic.Api.Infrastructure.Scheduling;
 using PoTraffic.Api.Infrastructure.Storage;
+using PoTraffic.Integration.Helpers;
 
 namespace PoTraffic.Integration;
 
 /// <summary>
 /// Base class for all integration tests.
-/// Spins up a <see cref="WebApplicationFactory{Program}"/> with the Testing environment.
-/// Azurite is owned by Testcontainers so tests never depend on a manually started emulator.
-///
-/// <para>
-/// Because <see cref="InitializeAsync"/> starts that container, every test method on a
-/// subclass must be marked <c>[SkipUnlessAzuriteAvailable]</c> rather than <c>[Fact]</c> —
-/// a plain <c>[Fact]</c> hard-fails with <c>DockerUnavailableException</c> on a machine
-/// without Docker instead of skipping alongside the rest of the suite.
-/// </para>
+/// Spins up a <see cref="WebApplicationFactory{Program}"/> in the <c>Test</c> environment
+/// with an isolated <see cref="InMemoryTableStore"/> per test instance (no storage emulator).
 /// </summary>
 public abstract class BaseIntegrationTest : IAsyncLifetime
 {
@@ -29,29 +22,14 @@ public abstract class BaseIntegrationTest : IAsyncLifetime
 
     // ── IAsyncLifetime ────────────────────────────────────────────────────────
 
-    public async Task InitializeAsync()
+    public Task InitializeAsync()
     {
         // Suppress Azure Key Vault loading regardless of ASPNETCORE_ENVIRONMENT.
         Environment.SetEnvironmentVariable("KeyVault__Uri", string.Empty);
-
-        // CI/CD rule #3 — lifecycle-managed Testcontainers. The container is
-        // shared for the duration of the run and explicitly torn down by
-        // scripts/run-tests.ps1 (or DisposeInstanceAsync() on AppDomain exit).
-        AzuriteTestContainer azurite = await AzuriteTestContainer.GetInstanceAsync();
-        string tableStorageConnectionString = azurite.ConnectionString;
-
-        // Point storage at the Azurite testcontainer via ENVIRONMENT VARIABLES.
-        // These are read by WebApplication.CreateBuilder() before Program.cs runs
-        // AddTableStorageServices, so the Azurite connection string is visible when
-        // the TableServiceClient is selected. ConfigureAppConfiguration (below) is
-        // merged into the final IConfiguration only AFTER service registration in
-        // minimal hosting — too late for client selection, which would otherwise
-        // fall through to the production Managed Identity path (169.254.169.254 IMDS
-        // → socket-unreachable 500 on every storage write). Same value for every
-        // test (one shared container), so concurrent sets are idempotent; left set
-        // for the process lifetime to avoid a teardown race with parallel classes.
-        Environment.SetEnvironmentVariable("ConnectionStrings__TableStorage", tableStorageConnectionString);
+        Environment.SetEnvironmentVariable("ConnectionStrings__TableStorage", string.Empty);
         Environment.SetEnvironmentVariable("AzureTable__UseManagedIdentity", "false");
+
+        var store = new InMemoryTableStore();
 
         _factory = new WebApplicationFactory<Program>()
             .WithWebHostBuilder(builder =>
@@ -61,13 +39,20 @@ public abstract class BaseIntegrationTest : IAsyncLifetime
                 {
                     config.AddInMemoryCollection(new Dictionary<string, string?>
                     {
-                        ["ConnectionStrings:TableStorage"] = tableStorageConnectionString,
+                        ["ConnectionStrings:TableStorage"] = string.Empty,
                         ["AzureTable:UseManagedIdentity"] = "false"
                     });
                 });
 
                 builder.ConfigureServices(services =>
                 {
+                    // Isolated in-memory Table Store and no-op scheduler per test class instance,
+                    // even when a subclass switches the host environment to Development/Production.
+                    services.RemoveAll<ITableStore>();
+                    services.AddSingleton<ITableStore>(store);
+                    services.RemoveAll<IJobScheduler>();
+                    services.AddSingleton<IJobScheduler>(new NoOpJobScheduler());
+
                     services.AddScoped<ITrafficProvider, FakeTrafficProvider>();
 
                     // Strip real Microsoft OAuth network traffic with an in-process fake.
@@ -80,6 +65,7 @@ public abstract class BaseIntegrationTest : IAsyncLifetime
 
         // Warm up the host so the DI container is built before tests run
         _ = _factory.CreateClient();
+        return Task.CompletedTask;
     }
 
     public Task DisposeAsync()

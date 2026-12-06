@@ -17,7 +17,7 @@ namespace PoTraffic.Integration.Features.Auth;
 /// </summary>
 public sealed class TestingAuthMatrixTests : BaseIntegrationTest
 {
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task Testing_GuestBypass_IsEnabled_AndWorks()
     {
         HttpClient client = CreateClient();
@@ -36,7 +36,7 @@ public sealed class DevelopmentAuthMatrixTests : BaseIntegrationTest
     protected override void ConfigureHost(IWebHostBuilder builder) =>
         builder.UseEnvironment("Development");
 
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task Development_Offers_MicrosoftAndGuest_AndGuestSessionIsAccepted()
     {
         HttpClient client = CreateClient();
@@ -65,7 +65,7 @@ public sealed class ProductionAuthMatrixTests : BaseIntegrationTest
                 ["ExternalAuth:Microsoft:ClientSecret"] = "placeholder",
             }));
 
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task Production_Is_MicrosoftOnly_GuestEndpointAbsent()
     {
         HttpClient client = CreateClient();

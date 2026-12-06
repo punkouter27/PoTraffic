@@ -15,7 +15,7 @@ namespace PoTraffic.Integration.Features.Auth;
 /// </summary>
 public sealed class AuthIntegrationTests : BaseIntegrationTest
 {
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task GuestLogin_EstablishesCookieSession_MeAndLogoutWork()
     {
         HttpClient client = CreateClient();
@@ -57,7 +57,7 @@ public sealed class AuthIntegrationTests : BaseIntegrationTest
     /// The dev-only fake sign-in URL that replaces a guest button on /login: it signs in a fresh
     /// guest and redirects to the local return path only.
     /// </summary>
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task FakeSignInUrl_SignsInAGuest_AndReturnsToALocalPathOnly()
     {
         HttpClient client = CreateClientNoRedirect();
@@ -72,7 +72,7 @@ public sealed class AuthIntegrationTests : BaseIntegrationTest
         offsite.Headers.Location!.OriginalString.Should().Be("/dashboard");
     }
 
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task ExternalMicrosoftLogin_StartAndCallback_SignsInAndRedirectsToReturnUrl()
     {
         // Use a no-redirect client so we can inspect the 302 Location header directly.
@@ -101,7 +101,7 @@ public sealed class AuthIntegrationTests : BaseIntegrationTest
         cookies!.Should().Contain(c => c.StartsWith("PoTraffic.Auth="), "callback must establish the cookie session");
     }
 
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task ExternalCallback_WithInvalidState_RedirectsToLoginWithError()
     {
         HttpClient client = CreateClientNoRedirect();

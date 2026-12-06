@@ -35,7 +35,7 @@ public sealed class RoutingContractIntegrationTests : BaseIntegrationTest
         "/{*path:nonfile}",
     ];
 
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public void Anonymous_surface_is_exactly_the_allow_list()
     {
         IEnumerable<string> anonymous = GetServices().GetRequiredService<EndpointDataSource>().Endpoints
@@ -49,7 +49,7 @@ public sealed class RoutingContractIntegrationTests : BaseIntegrationTest
         anonymous.Should().Equal(AnonymousAllowList);
     }
 
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public void Every_other_endpoint_requires_a_signed_in_user()
     {
         AuthorizationPolicy? policy = GetServices().GetRequiredService<IOptions<AuthorizationOptions>>().Value.FallbackPolicy;
@@ -58,7 +58,7 @@ public sealed class RoutingContractIntegrationTests : BaseIntegrationTest
         policy!.Requirements.Should().Contain(r => r is DenyAnonymousAuthorizationRequirement);
     }
 
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task Liveness_carries_the_commit_the_deploy_checks_for()
     {
         HttpResponseMessage response = await CreateClient().GetAsync("/health/live");

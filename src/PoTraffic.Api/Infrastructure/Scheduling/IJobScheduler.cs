@@ -4,7 +4,7 @@ namespace PoTraffic.Api.Infrastructure.Scheduling;
 
 /// <summary>
 /// Abstraction for scheduling background jobs.
-/// Backed by Azure Table Storage (Azurite locally, Azure in prod) for durability.
+/// Backed by Azure Table Storage for durability.
 /// </summary>
 public interface IJobScheduler
 {

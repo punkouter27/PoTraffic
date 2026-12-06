@@ -22,7 +22,7 @@ public sealed class SensitiveMaskingIntegrationTests : BaseIntegrationTest
     protected override void ConfigureHost(IWebHostBuilder builder) =>
         builder.UseEnvironment("Test");
 
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task GetConfiguration_SensitiveValues_AreMasked()
     {
         // Arrange — seed a sensitive and a non-sensitive config entry via DB

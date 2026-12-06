@@ -32,7 +32,7 @@ public sealed class PruningBoundaryTests : BaseIntegrationTest
     /// Then   only the 91-day-old record is removed
     /// And    the 90-day and 89-day records remain
     /// </summary>
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task PruneCommand_SoftDeletesRecordsBeyond90Days_PreservesAt90DayBoundary()
     {
         // Arrange — ensure migrations are applied and access DI services

@@ -214,7 +214,7 @@ public sealed class MonitoringWindowScenarios : PlaywrightTestBase
     /// <para>
     /// The panel renders a one-line summary behind an "Edit schedule" button when the route
     /// already has a window, and the form directly when it does not. Route seeding is
-    /// idempotent and Azurite persists between runs, so which of the two a test meets depends
+    /// idempotent and storage can persist across runs, so which of the two a test meets depends
     /// on whether an earlier run saved a schedule — waiting for Save without opening the form
     /// first passes on a clean volume and fails on every run after it.
     /// </para>

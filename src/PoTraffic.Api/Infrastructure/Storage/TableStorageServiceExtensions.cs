@@ -5,15 +5,24 @@ namespace PoTraffic.Api.Infrastructure.Storage;
 
 /// <summary>
 /// Registers <see cref="TableStorageContext"/> (singleton working set) backed by
-/// <see cref="AzureTableStore"/> for durable writes. The store resolves the
-/// <c>TableServiceClient</c> configured in <see cref="TableStorageExtensions"/> —
-/// Azurite locally, managed identity in the cloud.
+/// <see cref="AzureTableStore"/> for durable writes (or <see cref="InMemoryTableStore"/> in
+/// the <c>Test</c> environment when no Azure Table Storage connection string is configured).
 /// </summary>
 public static class TableStorageServiceExtensions
 {
-    public static IServiceCollection AddTableStoragePersistence(this IServiceCollection services)
+    public static IServiceCollection AddTableStoragePersistence(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        IWebHostEnvironment environment)
     {
-        services.AddSingleton<ITableStore, AzureTableStore>();
+        bool useTestMemoryStore = environment.IsEnvironment("Test")
+            && string.IsNullOrWhiteSpace(configuration["ConnectionStrings:TableStorage"]);
+
+        if (useTestMemoryStore)
+            services.AddSingleton<ITableStore, InMemoryTableStore>();
+        else
+            services.AddSingleton<ITableStore, AzureTableStore>();
+
         services.AddSingleton<TableStorageContext>(sp =>
         {
             TableStorageContext ctx = new(sp.GetRequiredService<ITableStore>());

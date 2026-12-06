@@ -66,7 +66,7 @@ internal static class StartupTasksExtensions
                     db.MarkVolatile();
                     log.LogWarning(ex,
                         "Table Storage unreachable (attempt {Attempt}/{Max}) — running MEMORY-ONLY. " +
-                        "Start Azurite (docker compose up -d) to persist.", attempt, MaxHydrationAttempts);
+                        "Run `az login` and verify Azure Table Storage access to persist.", attempt, MaxHydrationAttempts);
                     return;
                 }
                 catch (Exception ex) when (attempt < MaxHydrationAttempts)

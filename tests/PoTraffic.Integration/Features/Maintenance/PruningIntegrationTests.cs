@@ -13,7 +13,7 @@ namespace PoTraffic.Integration.Features.Maintenance;
 /// </summary>
 public sealed class PruningIntegrationTests : BaseIntegrationTest
 {
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task PruneJob_DeletesOldRecords_LeavesRecentRecordsUntouched()
     {
         _ = CreateClient();

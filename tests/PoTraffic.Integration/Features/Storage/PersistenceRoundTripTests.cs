@@ -1,28 +1,21 @@
-using Azure.Data.Tables;
 using FluentAssertions;
 using PoTraffic.Api.Infrastructure.Storage;
-using PoTraffic.Integration.Helpers;
-using PoTraffic.Integration.Infrastructure;
 
 namespace PoTraffic.Integration.Features.Storage;
 
 /// <summary>
 /// The core durability guarantee: everything written through
 /// <see cref="TableStorageContext"/> must survive a process restart —
-/// modelled here as a brand-new context hydrating from the same Azurite store.
+/// modelled here as a brand-new context hydrating from the same <see cref="ITableStore"/>.
 /// </summary>
 public sealed class PersistenceRoundTripTests
 {
-    private static async Task<ITableStore> CreateStoreAsync()
-    {
-        string connectionString = await AzuriteTestContainer.GetConnectionStringAsync();
-        return new AzureTableStore(new TableServiceClient(connectionString));
-    }
+    private static ITableStore CreateStore() => new InMemoryTableStore();
 
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task AddsUpdatesAndDeletes_SurviveRestart()
     {
-        ITableStore store = await CreateStoreAsync();
+        ITableStore store = CreateStore();
 
         UserId userId = UserId.New();
         RouteId routeId = RouteId.New();
@@ -68,10 +61,10 @@ public sealed class PersistenceRoundTripTests
         ctx2.Polls.Any(p => p.Id == pollId).Should().BeFalse("deleted rows must not resurrect");
     }
 
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task Hydration_RelinksRouteWindows()
     {
-        ITableStore store = await CreateStoreAsync();
+        ITableStore store = CreateStore();
 
         RouteId routeId = RouteId.New();
         var ctx1 = new TableStorageContext(store);

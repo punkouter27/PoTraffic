@@ -11,7 +11,7 @@ namespace PoTraffic.Integration.Features.Config;
 
 public sealed class CostGuardrailsIntegrationTests : BaseIntegrationTest
 {
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public void TestingConfiguration_NeverResolvesTheBilledProvider()
     {
         IServiceProvider services = GetServices();
@@ -29,7 +29,7 @@ public sealed class CostGuardrailsIntegrationTests : BaseIntegrationTest
     /// the real <see cref="ProviderExtensions.AddTrafficProviders"/> registration over a
     /// memory-only working set, so nothing is billed and nothing is written.
     /// </summary>
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public void LiveHost_SwitchesBetweenLiveAndMockProviders_WhenTheSettingChanges()
     {
         IConfiguration config = new ConfigurationBuilder().Build();

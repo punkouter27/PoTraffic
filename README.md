@@ -12,7 +12,7 @@ congestion or reroute anomalies in real time.
 |---|---|
 | Front-end | Blazor WebAssembly (.NET 10) + Radzen Blazor |
 | Back-end | ASP.NET Core Minimal API (.NET 10); feature-folder handlers called from minimal-API endpoints |
-| Persistence | Azure Table Storage, Azurite locally |
+| Persistence | Azure Table Storage (`potrafficstorage2`, real Azure Storage locally via `DefaultAzureCredential` and Managed Identity in Azure; `InMemoryTableStore` in `Test`) |
 | Background Jobs | Table Storage-backed scheduler |
 | Auth | Microsoft OAuth in dev/prod, Testing-only auth bypasses |
 | Logging | Serilog + WASM client log forwarding |
@@ -39,8 +39,7 @@ tests/
 ## Prerequisites
 
 - .NET 10 SDK
-- Docker Desktop for Azurite
-- Azure CLI for local Key Vault access
+- Azure CLI (`az login` for local Key Vault & Azure Table Storage access)
 
 ## Quick Start
 
@@ -50,10 +49,9 @@ dotnet build
 ./scripts/start-dev.ps1
 ```
 
-The startup script stops a stale PoTraffic host, starts PoTraffic's own Azurite (host port
-10012, so it never collides with another project's Azurite on 10002), and launches the hosted
-API/client. If another app already holds 5001/5000 it uses 5011/5010 (then 5021/5020) and
-prints the URL.
+The startup script stops any stale PoTraffic host and launches the hosted API/client
+against real Azure Table Storage (`potrafficstorage2` via `az login`). If another app
+already holds 5001/5000 it uses 5011/5010 (then 5021/5020) and prints the URL.
 
 | URL | Purpose |
 |---|---|
@@ -73,8 +71,8 @@ prints the URL.
 
 The script fails fast if a tier holds more test cases than its cap — 100 unit, 50
 integration, 25 E2E API, 25 E2E UI (theory rows count individually). Merge or trim tests
-rather than raising a cap. Real counts (2026-11-21): Unit 87, Integration 36, E2E API 13,
-E2E UI 17. CI runs Unit and Integration; the E2E tiers skip with one clear message when no
+rather than raising a cap. Real counts: Unit 97, Integration 38, E2E API 13,
+E2E UI 18. CI runs Unit and Integration; the E2E tiers skip with one clear message when no
 app is running. `pwsh scripts/run-e2eui.ps1 -Tier All` runs both E2E tiers against the Release
 publish (the build that deploys).
 

@@ -1,12 +1,11 @@
-# setup.ps1 — First-time local development setup.
+﻿# setup.ps1 — First-time local development setup.
 # Idempotent — safe to re-run on a fresh checkout (Rule 9, Rule 10 — First-Run Success).
 #
 # Steps:
 #   1. Verify .NET 10 SDK is installed (per global.json).
-#   2. Verify Docker Desktop is installed and running (Azurite + Testcontainers).
-#   3. Verify Azure CLI is installed.
-#   4. Check `az login` status and remind the user to log in to access Key Vault.
-#   5. Restore + build the solution.
+#   2. Verify Azure CLI is installed.
+#   3. Check `az login` status for Key Vault (kv-poshared2) and Azure Table Storage (potrafficstorage2).
+#   4. Restore + build the solution.
 
 [CmdletBinding()]
 param()
@@ -25,7 +24,7 @@ function Ok($msg)  { Write-Host "  ✅ $msg" -ForegroundColor Green }
 function Warn($msg){ Write-Host "  ⚠️  $msg" -ForegroundColor Yellow }
 function Err($msg) { Write-Host "  ❌ $msg" -ForegroundColor Red }
 
-Step '1/5' 'Verifying .NET 10 SDK...'
+Step '1/4' 'Verifying .NET 10 SDK...'
 try {
     $dotnetVersion = (& dotnet --version 2>$null).Trim()
     if ($dotnetVersion -notmatch '^10\.') {
@@ -39,22 +38,7 @@ try {
     Warn 'Install via winget: winget install Microsoft.DotNet.SDK.10'
 }
 
-Step '2/5' 'Verifying Docker Desktop...'
-try {
-    $dockerVersion = (& docker --version 2>$null).Trim()
-    Ok $dockerVersion
-    $running = (& docker info 2>$null) -match 'Server Version'
-    if (-not $running) {
-        Warn 'Docker daemon is not running. Start Docker Desktop, then re-run setup.ps1.'
-    } else {
-        Ok 'Docker daemon is up.'
-    }
-} catch {
-    Err 'docker not found on PATH.'
-    Warn 'Install via winget: winget install Docker.DockerDesktop'
-}
-
-Step '3/5' 'Verifying Azure CLI...'
+Step '2/4' 'Verifying Azure CLI...'
 try {
     $azVersion = (& az --version 2>$null | Select-Object -First 1).Trim()
     Ok $azVersion
@@ -62,11 +46,11 @@ try {
     Warn 'Azure CLI not found. Install via winget: winget install Microsoft.AzureCLI'
 }
 
-Step '4/5' 'Checking `az login` status...'
+Step '3/4' 'Checking `az login` status...'
 try {
     $azAccount = (& az account show --query "name" -o tsv 2>$null).Trim()
     if ([string]::IsNullOrWhiteSpace($azAccount)) {
-        Warn 'Not logged in. Run `az login` to access Key Vault (kv-poshared2).'
+        Warn 'Not logged in. Run `az login` to access Key Vault (kv-poshared2) and Azure Table Storage (potrafficstorage2).'
     } else {
         Ok "Logged in to subscription: $azAccount"
         try {
@@ -81,7 +65,7 @@ try {
     Warn 'az CLI not available — skipping auth check.'
 }
 
-Step '5/5' 'Restoring + building solution...'
+Step '4/4' 'Restoring + building solution...'
 try {
     & dotnet restore
     if ($LASTEXITCODE -ne 0) { throw 'restore failed' }

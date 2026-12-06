@@ -27,12 +27,12 @@ public sealed class DiagReportIntegrationTests : BaseIntegrationTest
     private static readonly string[] Forbidden =
     [
         FakeMapsKey, FakeClientSecret, FakeAccountName,
-        "AccountKey", "devstoreaccount1", "DefaultEndpointsProtocol", "SharedAccessSignature",
+        "AccountKey", "DefaultEndpointsProtocol", "SharedAccessSignature",
         "://", "vault.azure.net", "core.windows.net", "/subscriptions/", "tenant",
         "@", ":\\", "Exception", "   at ", "ClientSecret", "ApiKey",
     ];
 
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task Anonymous_report_lists_every_check_without_secrets_or_internals()
     {
         HttpResponseMessage response = await CreateClient().GetAsync("/api/diag");
@@ -45,7 +45,7 @@ public sealed class DiagReportIntegrationTests : BaseIntegrationTest
         doc.RootElement.GetProperty("version").GetString().Should().MatchRegex("^[0-9]{6}$");
         JsonElement checks = doc.RootElement.GetProperty("checks");
         checks.EnumerateArray().Select(c => c.GetProperty("name").GetString())
-            .Should().Contain(["api", "storage", "scheduler", "google-maps", "weather", "holidays", "incidents", "keyvault", "microsoft-sign-in", "telemetry"]);
+            .Should().Contain(["api", "storage", "scheduler", "google-maps", "weather", "holidays", "incidents", "keyvault", "microsoft-sign-in", "telemetry", "push"]);
         checks.EnumerateArray().Select(c => c.GetProperty("group").GetString())
             .Should().OnlyContain(g => g == "api" || g == "data" || g == "service");
 
@@ -57,14 +57,14 @@ public sealed class DiagReportIntegrationTests : BaseIntegrationTest
     /// telemetry: those rows are "Off" (switched off on purpose, no call made) and the overall
     /// status ignores them, so the report is Healthy rather than Degraded.
     /// </summary>
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task Services_switched_off_on_purpose_are_Off_and_left_out_of_the_overall_status()
     {
         using JsonDocument doc = JsonDocument.Parse(await CreateClient().GetStringAsync("/api/diag"));
         JsonElement[] checks = [.. doc.RootElement.GetProperty("checks").EnumerateArray()];
         string StatusOf(string name) => checks.Single(c => c.GetProperty("name").GetString() == name).GetProperty("status").GetString()!;
 
-        foreach (string name in new[] { "google-maps", "weather", "holidays", "incidents", "keyvault", "microsoft-sign-in", "telemetry", "scheduler" })
+        foreach (string name in new[] { "google-maps", "weather", "holidays", "incidents", "keyvault", "microsoft-sign-in", "telemetry", "push", "scheduler" })
         {
             StatusOf(name).Should().Be("Off", $"{name} is switched off on purpose in the Test host");
             checks.Single(c => c.GetProperty("name").GetString() == name).GetProperty("latencyMs").GetDouble().Should().Be(0);
@@ -74,7 +74,7 @@ public sealed class DiagReportIntegrationTests : BaseIntegrationTest
         doc.RootElement.GetProperty("status").GetString().Should().Be("Healthy");
     }
 
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task Anonymous_health_json_carries_no_secrets_or_internals()
     {
         HttpResponseMessage response = await CreateClient().GetAsync("/health/json");
@@ -89,7 +89,7 @@ public sealed class DiagReportIntegrationTests : BaseIntegrationTest
     /// /diag loads in a row carry the same checkedAt, and the storage timing /health/json shows
     /// is the one the report shows (a fresh run would measure a different duration).
     /// </summary>
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task Health_and_diag_share_one_cached_report()
     {
         HttpClient client = CreateClient();
@@ -113,7 +113,7 @@ public sealed class DiagReportIntegrationTests : BaseIntegrationTest
             body.Should().NotContainEquivalentOf(s, $"anonymous {route} must not expose '{s}'");
     }
 
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task Admin_gets_the_same_report_and_the_keyvault_probe_stays_admin_only()
     {
         HttpClient anonymous = CreateClient();

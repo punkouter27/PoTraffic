@@ -3,14 +3,14 @@
   <!--
     PoTraffic.Integration — Integration tier (50% of the test pyramid).
 
-    Spins up a real WebApplicationFactory<Program> in the Testing environment
-    and a Testcontainers-managed Azurite instance for Table Storage.
+    Spins up a real WebApplicationFactory<Program> in the Test environment
+    with an isolated in-memory Table Store (no storage emulator).
 
     Tier ratio (100/50/25/25) enforced by the solution layout:
       • PoTraffic.Unit        — Unit tier (no I/O, validators, handlers).
-      • PoTraffic.Integration            — Integration tier (this file, WAF + Azurite).
-      • PoTraffic.E2EUI/Api    — E2E API tier (HTTP against a live API).
-      • PoTraffic.E2EUI/Ui     — E2E UI tier (Playwright in real browsers).
+      • PoTraffic.Integration — Integration tier (this file, WAF + InMemoryTableStore).
+      • PoTraffic.E2EAPI      — E2E API tier (HTTP against a live API).
+      • PoTraffic.E2EUI       — E2E UI tier (Playwright in real browsers).
   -->
 
   <PropertyGroup>
@@ -33,7 +33,6 @@
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="NSubstitute" />
     <PackageReference Include="FluentAssertions" />
-    <PackageReference Include="Testcontainers" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
   </ItemGroup>
 

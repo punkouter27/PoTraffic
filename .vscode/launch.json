@@ -2,8 +2,8 @@
   "version": "0.2.0",
   "configurations": [
     {
-      // Rule 3.4 — F5 handles all dependencies: starts Azurite, builds, launches the API
-      // (which serves the Blazor WASM client) on HTTP 5000 / HTTPS 5001 (Rule 3.1).
+      // Rule 3.4 — F5 builds and launches the API (connects to real Azure Table Storage via az login,
+      // serving the Blazor WASM client) on HTTP 5000 / HTTPS 5001 (Rule 3.1).
       "name": "PoTraffic API (F5)",
       "type": "coreclr",
       "request": "launch",

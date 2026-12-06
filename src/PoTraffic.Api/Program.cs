@@ -50,7 +50,7 @@ try
 
     // ── Services (grouped by responsibility) ─────────────────────────────────
     builder.AddObservability();
-    builder.Services.AddTableStoragePersistence();
+    builder.Services.AddTableStoragePersistence(builder.Configuration, builder.Environment);
     builder.Services.AddTableStorageServices(builder.Configuration, builder.Environment);
     builder.Services.AddBackgroundJobScheduler(builder.Environment);
     // Background job types — BackgroundSchedulerService resolves these from DI by the

@@ -19,7 +19,7 @@ public sealed class AdminAuthorizationIntegrationTests : BaseIntegrationTest
     protected override void ConfigureHost(IWebHostBuilder builder) =>
         builder.UseEnvironment("Test");
 
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task AdminEndpoint_WithCommuterSession_Returns403()
     {
         HttpClient client = CreateClient();
@@ -37,7 +37,7 @@ public sealed class AdminAuthorizationIntegrationTests : BaseIntegrationTest
             "non-admin sessions must be rejected with 403 on /api/admin/* (FR-022)");
     }
 
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task AdminEndpoint_WithAdministratorSession_Returns200()
     {
         HttpClient client = CreateClient();
@@ -55,7 +55,7 @@ public sealed class AdminAuthorizationIntegrationTests : BaseIntegrationTest
             "Administrator-role sessions must be accepted on /api/admin/* (FR-022)");
     }
 
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task AdminEndpoint_WithoutSession_Returns401()
     {
         HttpClient client = CreateClient();

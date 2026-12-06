@@ -13,7 +13,7 @@ namespace PoTraffic.Integration.Features.Account;
 /// </summary>
 public sealed class AdvancedPanelsIntegrationTests : BaseIntegrationTest
 {
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task Panels_RoundTripOnTheAccount()
     {
         HttpClient client = CreateClient();

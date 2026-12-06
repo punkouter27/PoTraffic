@@ -16,7 +16,7 @@ namespace PoTraffic.Integration.Features.Account;
 /// </summary>
 public sealed class DeleteAccountIntegrationTests : BaseIntegrationTest
 {
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task DeleteAccount_Returns204_AndRemovesUserFromDatabase()
     {
         HttpClient client = CreateClient();
@@ -43,7 +43,7 @@ public sealed class DeleteAccountIntegrationTests : BaseIntegrationTest
         userExists.Should().BeFalse("user row must be hard-deleted after account deletion (FR-031 / GDPR Art. 17)");
     }
 
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task DeleteAccount_WhenCalledTwice_Returns404OnSecondCall()
     {
         HttpClient client = CreateClient();

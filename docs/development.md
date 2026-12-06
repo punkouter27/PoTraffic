@@ -14,19 +14,18 @@ never configured).
 ## Commands
 
 ```powershell
-./scripts/start-dev.ps1        # stops a stale PoTraffic host, starts PoTraffic's Azurite, runs API (https)
-./scripts/stop-dev.ps1         # docker compose down (Azurite)
+./scripts/start-dev.ps1        # stops a stale PoTraffic host, runs API (https) against Azure Table Storage
+./scripts/stop-dev.ps1         # stops running local PoTraffic host processes
 dotnet build                   # TreatWarningsAsErrors=true — a warning is a build break
-./scripts/setup.ps1            # first-time check: .NET SDK, Docker, az login / Key Vault, then build
+./scripts/setup.ps1            # first-time check: .NET SDK, az login / Key Vault, then build
 ./scripts/post-deploy-smoke.ps1 -BaseUrl https://potraffic-api-win2.azurewebsites.net
 ```
 
-Port clashes: sibling projects on this machine use the same defaults (5000/5001 for a dev host,
-10002 for Azurite). PoTraffic's dev Azurite therefore lives on host port **10012**
-(`docker-compose.yml` and `appsettings.Development.json` agree), and `start-dev.ps1` waits on
-that container's own health check, so it can never hydrate from another project's storage. It
-stops only PoTraffic hosts; if another app holds 5001/5000 it falls back to 5011/5010, then
-5021/5020, and prints the URL it chose.
+Port clashes: sibling projects on this machine use the same default ports (5000/5001 for a
+dev host). `start-dev.ps1` stops only PoTraffic hosts; if another app holds 5001/5000 it
+falls back to 5011/5010, then 5021/5020, and prints the URL it chose. Local Development
+connects to real Azure Table Storage (`potrafficstorage2`) via `DefaultAzureCredential`
+(`az login`); local storage emulators are explicitly refused.
 
 Azure resources are defined in `infra/main.bicep`; production is
 `https://potraffic-api-win2.azurewebsites.net` (app `potraffic-api-win2`).
@@ -47,21 +46,22 @@ Azure resources are defined in `infra/main.bicep`; production is
 then API, Data and Services. `GET /api/diag` (`DiagReportHandler`) never passes raw check
 descriptions (which can name accounts or config keys) to anyone. Storage and the scheduler come
 from the health checks; every external service (Google Maps, Open-Meteo, Nager.Date, TomTom,
-Key Vault, Microsoft sign-in, Application Insights) is called LIVE by
+Key Vault, Microsoft sign-in, Application Insights, Web Push VAPID) is called LIVE or probed by
 `Features/Diagnostics/ServiceProbes.cs` with free requests and a 60 s cache. A service switched
 off on purpose (mock providers, no TomTom key, no vault locally, the Test host's scheduler) is
 `Off`: a grey pill, no latency, left out of the banner and the overall status.
 
 ### Tests
 
-Four tiers. `run-tests.ps1` owns Azurite (Testcontainers), starts/stops the `Testing` host
-on `http://localhost:5150` for the E2E tiers, and writes `TestResults/test-report.html`.
-It also enforces test-case caps per tier (100 unit / 50 integration / 25 E2E API / 25 E2E UI)
-before running anything. Real counts (2026-11-21): Unit 87, Integration 36, E2EAPI 13, E2EUI 17.
+Four tiers. `run-tests.ps1` runs Unit and Integration (with an isolated `InMemoryTableStore`),
+starts/stops the `Test` host on `http://localhost:5150` for the E2E tiers, and writes
+`TestResults/test-report.html`. It also enforces test-case caps per tier (100 unit / 50
+integration / 25 E2E API / 25 E2E UI) before running anything. Real counts: Unit 97,
+Integration 38, E2EAPI 13, E2EUI 18.
 `pwsh scripts/run-e2eui.ps1 [-Tier E2EUI|E2EAPI|All]` runs the E2E tiers against the Release
-publish (the build that deploys) with its own Azurite container, and stops everything after.
+publish (the build that deploys) using the `Test` host's in-memory store, and stops everything after.
 CI runs Unit and Integration; the E2E tiers run locally and skip with one clear message when no
-app answers (or Chromium is missing); Integration skips locally when Docker is not running.
+app answers (or Chromium is missing).
 
 ```powershell
 pwsh ./scripts/run-tests.ps1                       # all tiers
@@ -74,8 +74,8 @@ Individual suites / single tests:
 ```powershell
 dotnet test tests/PoTraffic.Unit
 dotnet test tests/PoTraffic.Unit --filter "FullyQualifiedName~CreateRouteValidator"
-dotnet test tests/PoTraffic.Integration   # needs Docker
-dotnet test tests/PoTraffic.E2EUI          # needs a Testing host on E2E_BASE_URL
+dotnet test tests/PoTraffic.Integration
+dotnet test tests/PoTraffic.E2EUI          # needs a Test host on E2E_BASE_URL
 ```
 
 `E2E_HEADED=0` forces headless Playwright (headed is the local default). `E2E_BASE_URL`
@@ -193,8 +193,7 @@ boundary. Do not introduce raw `Guid` parameters for entity identity.
   deliberately off in the client csproj — the hosted pipeline serves physical file names.
 - Logging is Serilog through `ILogger<T>` only; `LogContextEnrichmentMiddleware` adds UserId
   and Environment to every event. `PiiRedactor` exists for anything user-identifying.
-- Integration test methods use `[SkipUnlessAzuriteAvailable]`, not `[Fact]`, so the suite
-  skips rather than hard-fails without Docker. E2E tests use `[ApiSkipUnlessReady]` /
+- Integration tests use `[Fact]` against an isolated `InMemoryTableStore` per test class. E2E tests use `[ApiSkipUnlessReady]` /
   `[SkipUnlessE2EReady]`.
 - CI (`.github/workflows/deploy.yml`, the only workflow) checks formatting, builds, runs the Unit and
   Integration tiers, then publishes and deploys `master` to App Service and waits until `/health/live`

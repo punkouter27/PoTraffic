@@ -59,7 +59,8 @@ public sealed class ServiceProbes(
                 Run("incidents", "TomTom incidents", "Explains slowdowns with the incident on the route.", IncidentsAsync, cancellationToken, optional: true),
                 Run("keyvault", "Key Vault", "Holds the secrets the app loads at startup.", KeyVaultAsync, cancellationToken),
                 Run("microsoft-sign-in", "Microsoft sign-in", "Lets people sign in with a Microsoft account.", MicrosoftSignInAsync, cancellationToken),
-                Run("telemetry", "Telemetry", "Sends logs and traces to Application Insights.", TelemetryAsync, cancellationToken, optional: true));
+                Run("telemetry", "Telemetry", "Sends logs and traces to Application Insights.", TelemetryAsync, cancellationToken, optional: true),
+                Run("push", "Web Push (VAPID)", "Sends commute alerts to subscribed browsers.", PushAsync, cancellationToken, optional: true));
 
             _cache = (DateTimeOffset.UtcNow, rows);
             return rows;
@@ -267,6 +268,16 @@ public sealed class ServiceProbes(
         return (int)response.StatusCode < 500
             ? Outcome.Healthy()
             : Outcome.Degraded($"Application Insights answered {(int)response.StatusCode}, so telemetry may be lost.");
+    }
+
+    // ── Web Push (VAPID): persistent keys in config/Key Vault vs ephemeral in-process pair.
+    private Task<Outcome> PushAsync(HttpClient http, CancellationToken ct)
+    {
+        bool configured = Setting("Push:VapidPublicKey") is not null
+            && Setting("Push:VapidPrivateKey") is not null;
+        return Task.FromResult(configured
+            ? Outcome.Healthy("VAPID keys configured")
+            : Outcome.SwitchedOff("Off (no persistent VAPID keys)"));
     }
 }
 

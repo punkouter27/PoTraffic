@@ -32,7 +32,7 @@ public sealed class StorageHealthCheck(
     public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
     {
         if (!db.IsDurable)
-            return HealthCheckResult.Degraded("MEMORY-ONLY mode — start Azurite (docker compose up -d) to persist data");
+            return HealthCheckResult.Degraded("MEMORY-ONLY mode — sign in with `az login` and verify Azure Table Storage access to persist data");
 
         try
         {

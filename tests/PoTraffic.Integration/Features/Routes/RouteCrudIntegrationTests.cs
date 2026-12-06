@@ -14,7 +14,7 @@ namespace PoTraffic.Integration.Features.Routes;
 /// </summary>
 public sealed class RouteCrudIntegrationTests : BaseIntegrationTest
 {
-    [SkipUnlessAzuriteAvailable]
+    [Fact]
     public async Task RouteCrud_CreateGetDelete_FullLifecycle()
     {
         HttpClient client = CreateClient();

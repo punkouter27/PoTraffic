@@ -14,7 +14,7 @@ namespace PoTraffic.Api.Infrastructure.Scheduling;
 
 /// <summary>
 /// BackgroundService that wakes when the next job it knows about is due (or every
-/// <see cref="TickInterval"/> at the latest), queries Azurite for due jobs, and executes them
+/// <see cref="TickInterval"/> at the latest), queries Azure Table Storage for due jobs, and executes them
 /// within a DI scope.
 /// </summary>
 public sealed class BackgroundSchedulerService : BackgroundService

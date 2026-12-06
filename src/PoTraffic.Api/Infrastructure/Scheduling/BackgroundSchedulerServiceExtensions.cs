@@ -24,7 +24,7 @@ public static class BackgroundSchedulerServiceExtensions
             return services;
         }
 
-        // Register scheduler with a factory that catches Azurite connection errors
+        // Register scheduler with a factory that catches Table Storage connection errors
         // at resolution time, falling back to no-op if Table Storage is unavailable.
         services.AddSingleton<IJobScheduler>(sp =>
         {
