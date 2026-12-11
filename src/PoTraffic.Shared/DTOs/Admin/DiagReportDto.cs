@@ -2,7 +2,7 @@ namespace PoTraffic.Shared.DTOs.Admin;
 
 /// <summary>
 /// Body of <c>GET /api/diag</c> (the /diag contract in AGENTS.md), rendered by the anonymous
-/// <c>/diag</c> page and the mobile app. Anonymous-safe by construction: statuses, timings,
+/// <c>/diag</c> page. Anonymous-safe by construction: statuses, timings,
 /// fixed plain-English labels, purposes and problems, the version and the environment name.
 /// Never a connection string, key, URI, account name or exception message.
 /// </summary>

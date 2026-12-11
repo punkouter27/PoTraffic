@@ -1,4 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg width="456" height="456" viewBox="0 0 456 456" xmlns="http://www.w3.org/2000/svg">
-<path d="M150 300 C 150 230, 306 226, 306 156" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" stroke-dasharray="2 40"/><circle cx="150" cy="306" r="34" fill="#FFFFFF"/><circle cx="150" cy="306" r="13" fill="#0F766E"/><path d="M306 96 c-36 0-62 27-62 60 0 44 62 104 62 104 s62-60 62-104 c0-33-26-60-62-60z" fill="#FBBF24"/><circle cx="306" cy="156" r="22" fill="#0F766E"/>
-</svg>

@@ -1,7 +1,7 @@
 // filepath: src/PoTraffic.Api/Features/Diagnostics/DiagEndpoints.cs
 // The /api/diag group:
 //   • GET /api/diag — anonymous DiagReportDto (the /diag contract in AGENTS.md), rendered by
-//     the /diag page and the mobile app
+//     the /diag page
 //   • GET /api/diag/keyvault — admin-only MASKED Key Vault secret retrieval (proves identity
 //     wiring and never returns the raw secret value to the caller)
 //   • POST /api/diag/client-error is mapped with the SPA host (BlazorClientHostExtensions).

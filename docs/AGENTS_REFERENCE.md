@@ -9,7 +9,7 @@ This repo owns every file in it. Nothing is generated from, synced with, or requ
 ### Repo skeleton
 - `README.md`, `AGENTS.md` (< 300 words), `docs/AGENTS_REFERENCE.md`, `docs/development.md`
 - `PoTraffic.slnx`, `global.json` (`10.0.400`), `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`
-- `src/PoTraffic.Api`, `src/PoTraffic.Client`, `src/PoTraffic.Shared`, `src/PoTraffic.Mobile`
+- `src/PoTraffic.Api`, `src/PoTraffic.Client`, `src/PoTraffic.Shared`
 - `tests/PoTraffic.Unit`, `tests/PoTraffic.Integration`, `tests/PoTraffic.E2EAPI`, `tests/PoTraffic.E2EUI`
 - `infra/main.bicep`, `infra/main.bicepparam`, `scripts/`, `.github/workflows/deploy.yml` (the only workflow)
 
@@ -54,6 +54,6 @@ This repo owns every file in it. Nothing is generated from, synced with, or requ
 ## 3. Working rules & concurrent work
 - Work directly on `master`; do not create feature branches or extra worktrees.
 - Before committing: `git fetch origin && git rebase --autostash origin/master`; stage only changed paths (never `git add -A` / `git add .`).
-- Pushing `master` runs `.github/workflows/deploy.yml` (format, Release build, Unit, Integration, publish, deploy, confirm `/health/live` `X-Commit`, plus parallel non-blocking `mobile` Android build). Do not push unless asked.
+- Pushing `master` runs `.github/workflows/deploy.yml` (format, Release build, Unit, Integration, publish, deploy, confirm `/health/live` `X-Commit`). Do not push unless asked.
 - Hosting: App Service F1 (`potraffic-api-win2`, live at https://potraffic-api-win2.azurewebsites.net). Never run test suites against the live site.
 - Deliberate deviations: read-only `<table>` in `VolatilityHeatmap.razor`; `PoTraffic.Client` is not `IsTrimmable` (routable pages); App Service retains legacy name `potraffic-api-win2`.

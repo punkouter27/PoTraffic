@@ -86,9 +86,7 @@ overrides the E2E target.
 ### Projects
 
 `src/PoTraffic.Api` (host + all server logic), `src/PoTraffic.Client` (Blazor WASM),
-`src/PoTraffic.Shared` (DTOs, enums, strongly-typed IDs — referenced by both),
-`src/PoTraffic.Mobile` (.NET MAUI client; not in the solution because it needs the MAUI workload —
-CI's `mobile` job builds its Android target).
+`src/PoTraffic.Shared` (DTOs, enums, strongly-typed IDs — referenced by both).
 
 Tests are `PoTraffic.Unit`, `PoTraffic.Integration`, `PoTraffic.E2EAPI` (live HTTP) and
 `PoTraffic.E2EUI` (Playwright), each named for the tier it holds; namespaces follow the folders.
@@ -197,8 +195,7 @@ boundary. Do not introduce raw `Guid` parameters for entity identity.
   `[SkipUnlessE2EReady]`.
 - CI (`.github/workflows/deploy.yml`, the only workflow) checks formatting, builds, runs the Unit and
   Integration tiers, then publishes and deploys `master` to App Service and waits until `/health/live`
-  answers with this commit's `X-Commit`; a red check stops the deploy. A second job, `mobile`, builds
-  the Android target of `src/PoTraffic.Mobile` without blocking the deploy. No Bicep, no rollback and
+  answers with this commit's `X-Commit`; a red check stops the deploy. No Bicep, no rollback and
   no pull-request builds. Repo variables: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
   `AZURE_SUBSCRIPTION_ID`, `AZURE_WEBAPP_NAME`, `AZURE_RESOURCE_GROUP`. Bicep is applied by hand
   (`infra/README.md`); `scripts/post-deploy-smoke.ps1` is run by hand after a deploy.
