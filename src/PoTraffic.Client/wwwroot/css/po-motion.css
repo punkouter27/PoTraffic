@@ -26,6 +26,12 @@
 @keyframes pt-ring-pulse  { 0%   { box-shadow: 0 0 0 0 var(--pt-ring-pulse, transparent); }
                             70%  { box-shadow: 0 0 0 6px transparent; }
                             100% { box-shadow: 0 0 0 0 transparent; } }
+/* Heatmap frame for a cell >15 min slower than the block above or below it
+   (VolatilityHeatmap.razor.css). Half the cycle solid, half clear — a hard
+   blink, not a fade. The solid ring is also the cell's base box-shadow, so a
+   stilled animation (reduced/off motion) leaves the frame visible. */
+@keyframes pt-heat-blink   { 0%, 50%      { box-shadow: 0 0 0 2px var(--pt-fg-primary); }
+                             50.01%, 100% { box-shadow: 0 0 0 2px transparent; } }
 
 
 /* ── Stagger entrance ───────────────────────────────────────────────────────

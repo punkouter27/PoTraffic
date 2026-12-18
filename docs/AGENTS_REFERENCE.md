@@ -44,7 +44,7 @@ This repo owns every file in it. Nothing is generated from, synced with, or requ
 |---|---|---|
 | Format | `dotnet format PoTraffic.slnx --verify-no-changes` | Must exit 0 |
 | Build | `dotnet build PoTraffic.slnx -c Release` | `TreatWarningsAsErrors=true` |
-| Unit | `dotnet test tests/PoTraffic.Unit -c Release` | Pure, no I/O (97 / 100 cap) |
+| Unit | `dotnet test tests/PoTraffic.Unit -c Release` | Pure, no I/O (100 / 100 cap) |
 | Integration | `dotnet test tests/PoTraffic.Integration -c Release` | WAF + `InMemoryTableStore` (38 / 50 cap) |
 | E2E API | `E2E_BASE_URL=http://localhost:5150 dotnet test tests/PoTraffic.E2EAPI -c Release` | Needs Test host (13 / 25 cap) |
 | E2E UI | `E2E_HEADED=0 E2E_BASE_URL=http://localhost:5150 dotnet test tests/PoTraffic.E2EUI -c Release` | Needs Test host + Playwright (18 / 25 cap) |

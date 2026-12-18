@@ -19,6 +19,11 @@
    resolved server-side from the user's ProfileDto.Locale) at 15-minute
    resolution — 11:00, 11:15, 11:30, 11:45 — so "17:30" reads as the rush hour
    it actually is for the driver, not as some other zone's 17:30.
+
+   A cell more than 15 minutes slower than the block directly above or below it
+   (same weekday) gets a blinking frame: leaving 15 minutes later genuinely
+   arrives sooner, or the slot spiked over the quarter before it and deserves
+   a "why?". The rule lives in HeatmapAlerts.
    ────────────────────────────────────────────────────────────────────── *@
 
 @if (Heatmap is null || Heatmap.TotalSamples == 0)
@@ -67,10 +72,11 @@ else
                             }
                             else
                             {
-                                <td class="pt-heat @LevelClass(cell) @(IsVolatile(cell) ? "pt-heat-volatile" : "")"
-                                    title="@CellTooltip(cell)">
+                                HeatmapAlert alert = _alerts.GetValueOrDefault((day, slot.Hour, slot.Quarter));
+                                <td class="pt-heat @LevelClass(cell) @(IsVolatile(cell) ? "pt-heat-volatile" : "") @(alert != HeatmapAlert.None ? "pt-heat-flagged" : "")"
+                                    title="@CellTooltip(cell, alert)">
                                     <span class="pt-heat-value">@((cell.MeanDurationSeconds / 60).ToString("F0"))</span>
-                                    <span class="pt-visually-hidden">@CellTooltip(cell)</span>
+                                    <span class="pt-visually-hidden">@CellTooltip(cell, alert)</span>
                                 </td>
                             }
                         }
@@ -91,6 +97,9 @@ else
         <span class="pt-heatmap-legend-sep">·</span>
         <span class="pt-heat pt-heat-l2 pt-heat-volatile" aria-hidden="true"></span>
         <span class="pt-heatmap-legend-label">dot = unpredictable</span>
+        <span class="pt-heatmap-legend-sep">·</span>
+        <span class="pt-heat pt-heat-l2 pt-heat-flagged" aria-hidden="true"></span>
+        <span class="pt-heatmap-legend-label">blinking frame = 15+ min slower than the block above/below — wait 15 min or ask why</span>
         <span class="pt-heatmap-legend-sep">·</span>
         <span class="pt-heatmap-legend-label">minutes, 15-minute slots in @(Heatmap?.TimeZoneId ?? "your local time")</span>
     </div>
@@ -122,6 +131,7 @@ else
         [.. Enumerable.Range(0, 96).Select(static i => new QuarterSlot(i / 4, i % 4))];
 
     private Dictionary<(string Day, int Hour, int Quarter), HeatmapCellDto> _byKey = [];
+    private Dictionary<(string Day, int Hour, int Quarter), HeatmapAlert> _alerts = [];
     private string? _summary;
 
     protected override void OnParametersSet()
@@ -129,6 +139,7 @@ else
         if (Heatmap is null || Heatmap.Cells.Count == 0)
         {
             _byKey = [];
+            _alerts = [];
             _summary = null;
             return;
         }
@@ -139,6 +150,7 @@ else
             .GroupBy(c => (c.DayOfWeek, c.Hour, c.Quarter))
             .ToDictionary(g => g.Key, g => g.Last());
 
+        _alerts = HeatmapAlerts.Find(_byKey.Values);
         _summary = BuildSummary(Heatmap);
     }
 
@@ -191,7 +203,7 @@ else
     private static string EmptyTooltip(string day, QuarterSlot slot) =>
         $"{day} {SlotLabel(slot)} — no samples";
 
-    private string CellTooltip(HeatmapCellDto cell)
+    private string CellTooltip(HeatmapCellDto cell, HeatmapAlert alert)
     {
         double median = Heatmap?.MedianDurationSeconds ?? 0;
         string delta = median > 0
@@ -201,6 +213,35 @@ else
             ? $" · ±{cell.StdDevDurationSeconds / 60:F0} min swing"
             : string.Empty;
 
-        return $"{cell.DayOfWeek} {SlotLabel(new QuarterSlot(cell.Hour, cell.Quarter))} — {cell.MeanDurationSeconds / 60:F0} min avg{delta}{spread} · {cell.SampleCount} sample(s)";
+        return $"{cell.DayOfWeek} {SlotLabel(new QuarterSlot(cell.Hour, cell.Quarter))} — {cell.MeanDurationSeconds / 60:F0} min avg{delta}{spread} · {cell.SampleCount} sample(s){AlertTooltip(cell, alert)}";
     }
+
+    /// <summary>Spells out what the blinking frame means for this cell, since a blink alone
+    /// is not something a screen reader or a colour-blind reader can act on.</summary>
+    private string AlertTooltip(HeatmapCellDto cell, HeatmapAlert alert)
+    {
+        if (alert == HeatmapAlert.None)
+            return string.Empty;
+
+        int slot = cell.Hour * 4 + cell.Quarter;
+        List<string> notes = [];
+
+        if (alert.HasFlag(HeatmapAlert.WaitForNextSlot))
+        {
+            HeatmapCellDto below = _byKey[(cell.DayOfWeek, (slot + 1) / 4, (slot + 1) % 4)];
+            notes.Add($"{MinutesSlower(cell, below)} min slower than {SlotLabel(new QuarterSlot(below.Hour, below.Quarter))} — waiting 15 min still arrives earlier");
+        }
+
+        if (alert.HasFlag(HeatmapAlert.SlowerThanPreviousSlot))
+        {
+            HeatmapCellDto above = _byKey[(cell.DayOfWeek, (slot - 1) / 4, (slot - 1) % 4)];
+            notes.Add($"{MinutesSlower(cell, above)} min slower than {SlotLabel(new QuarterSlot(above.Hour, above.Quarter))} — ask why this slot spiked");
+        }
+
+        return " · " + string.Join(" · ", notes);
+    }
+
+    /// <summary>Rounded up so a flagged cell never reads "15 min slower" when the frame means "more than 15".</summary>
+    private static int MinutesSlower(HeatmapCellDto cell, HeatmapCellDto neighbour) =>
+        (int)Math.Ceiling((cell.MeanDurationSeconds - neighbour.MeanDurationSeconds) / 60);
 }

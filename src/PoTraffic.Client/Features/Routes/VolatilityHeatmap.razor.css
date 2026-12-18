@@ -121,6 +121,25 @@ td.pt-heat {
     width: 4px;
 }
 
+/* More than 15 minutes slower than the block above or below — the one case where
+   waiting another 15 minutes genuinely arrives sooner, or where the slot spiked
+   over the quarter before it. box-shadow keeps the frame outside the cell's
+   layout; the un-animated box-shadow IS the solid frame, so reduced/off motion
+   still shows the ring with the blink stilled. */
+.pt-heat-flagged {
+    animation: pt-heat-blink 1.4s linear infinite;
+    box-shadow: 0 0 0 2px var(--pt-fg-primary);
+}
+
+[data-motion="reduced"] .pt-heat-flagged,
+[data-motion="off"] .pt-heat-flagged {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pt-heat-flagged { animation: none; }
+}
+
 .pt-heatmap-legend {
     align-items: center;
     color: var(--pt-fg-tertiary);
