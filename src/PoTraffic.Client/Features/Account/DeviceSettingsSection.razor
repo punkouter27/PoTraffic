@@ -41,35 +41,6 @@
                     break;
             }
         </div>
-        <div>
-            <span class="pt-settings-field-label">Install</span>
-            <p class="pt-settings-meta">
-                Adds PoTraffic to your home screen and keeps its last data available offline.
-            </p>
-            @if (!Pwa.Supported)
-            {
-                @* Private windows and insecure origins have no service worker at all. *@
-                <p class="pt-settings-meta">This browser can't install web apps. Everything else works normally.</p>
-            }
-            else if (Pwa.Installed)
-            {
-                <p class="pt-settings-meta">Installed — you're running the app version right now.</p>
-            }
-            else if (Pwa.CanInstall)
-            {
-                <RadzenButton Text="Install PoTraffic" Icon="install_mobile" Size="ButtonSize.Small"
-                              ButtonStyle="ButtonStyle.Primary" Click="InstallAsync" />
-            }
-            else
-            {
-                @* Chrome and Edge only offer beforeinstallprompt once their own heuristics are
-                   satisfied, and iOS Safari never fires it — so the manual route is spelled out. *@
-                <p class="pt-settings-meta">
-                    Use your browser's menu to add PoTraffic to your home screen.
-                    On iPhone: Share, then "Add to Home Screen".
-                </p>
-            }
-        </div>
     </div>
 </section>
 </SectionErrorBoundary>
@@ -80,15 +51,8 @@
 
     protected override async Task OnInitializedAsync()
     {
-        Pwa.StateChanged += OnPwaStateChanged;
         _pushState = await Pwa.GetPushStateAsync();
     }
-
-    /// <summary>
-    /// The install section reflects browser state that can change after the page has
-    /// rendered — the prompt event may not have fired yet when Settings first paints.
-    /// </summary>
-    private void OnPwaStateChanged() => InvokeAsync(StateHasChanged);
 
     private async Task EnablePushAsync()
     {
@@ -135,13 +99,5 @@
         }
     }
 
-    /// <summary>Shows the browser's own install dialog.</summary>
-    private async Task InstallAsync()
-    {
-        if (await Pwa.InstallAsync())
-            NotificationService.Notify(NotificationSeverity.Success, "Installed",
-                "PoTraffic has been added to this device.");
-    }
-
-    public void Dispose() => Pwa.StateChanged -= OnPwaStateChanged;
+    public void Dispose() { }
 }
