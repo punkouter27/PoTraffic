@@ -15,7 +15,7 @@ internal static class KeyVaultConfigurationExtensions
     /// <para>
     /// <see cref="PrefixKeyVaultSecretManager"/> strips the <c>PoTraffic--</c> namespace prefix
     /// (e.g. <c>PoTraffic--ConnectionStrings--Default</c> → <c>ConnectionStrings:Default</c>) and
-    /// secrets reload every 30 minutes so rotated values apply without a restart.
+    /// secrets reload every 24 hours so rotated values apply without hammering Key Vault.
     /// </para>
     /// <para>
     /// Rule 10 (First-Run Success): in Development a credential/auth failure is swallowed so a
@@ -33,7 +33,7 @@ internal static class KeyVaultConfigurationExtensions
         var kvOptions = new AzureKeyVaultConfigurationOptions
         {
             Manager = new PrefixKeyVaultSecretManager(),
-            ReloadInterval = TimeSpan.FromMinutes(30)
+            ReloadInterval = TimeSpan.FromHours(24)
         };
 
         if (builder.Environment.IsDevelopment())
